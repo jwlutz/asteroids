@@ -2,9 +2,22 @@ import pygame
 from constants import *
 from circleshape import CircleShape
 from player import Player
+from asteroid import Asteroid
+from asteroidfield import AsteroidField
+from shot import Shot
+import sys
 
 def main():
+    updatable = pygame.sprite.Group()
+    drawable = pygame.sprite.Group()
+    asteroids = pygame.sprite.Group()
+    shots = pygame.sprite.Group()
+    Player.containers = (updatable, drawable)
+    Asteroid.containers = (asteroids, updatable, drawable)
+    AsteroidField.containers = (updatable,)
+    Shot.containers = (shots, updatable, drawable)
     pygame.init()
+    
     Clock = pygame.time.Clock()
     dt = 0
     screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
@@ -13,13 +26,27 @@ def main():
     print(f"Screen height: {SCREEN_HEIGHT}")
 
     player = Player(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2)
+    AsteroidField()
+    
     while True:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 return
+            
         screen.fill("black")
-        player.draw(screen)
-        player.update(dt)
+        updatable.update(dt)
+
+        for asteroid in asteroids.sprites():
+            for shot in shots.sprites():
+                if shot.collide(asteroid):
+                    shot.kill()
+                    asteroid.split()
+            if player.collide(asteroid) or (player.position.x < 0 or player.position.x > SCREEN_WIDTH or player.position.y < 0 or player.position.y > SCREEN_HEIGHT):
+                print("Game Over!")
+                pygame.quit()
+                sys.exit()
+        for sprite in drawable:
+            sprite.draw(screen)
         pygame.display.flip()
         dt = Clock.tick(60) / 1000
 
